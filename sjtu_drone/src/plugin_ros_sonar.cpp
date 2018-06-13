@@ -32,7 +32,7 @@ void RosSonarPlugin::Load(sensors::SensorPtr _sensor, sdf::ElementPtr /*_sdf*/){
 }
 
 /*void RosSonarPlugin::onUpdated(){
-   msgs::IMU imu_msg =   this->imu_->GetImuMessage();
+   msgs::IMU imu_msg =   this->imu_->ImuMessage();
 
    //copy data into ros message
    imu_msg_.header.frame_id = "drone_link";
@@ -45,13 +45,13 @@ void RosSonarPlugin::Load(sensors::SensorPtr _sensor, sdf::ElementPtr /*_sdf*/){
    imu_msg_.orientation.w = imu_msg.orientation().w();
 
    // pass angular rates
-   imu_msg_.angular_velocity.x    = imu_msg.angular_velocity().x();
-   imu_msg_.angular_velocity.y    = imu_msg.angular_velocity().y();
-   imu_msg_.angular_velocity.z    = imu_msg.angular_velocity().z();
+   imu_msg_.angular_velocity.X()    = imu_msg.angular_velocity().x();
+   imu_msg_.angular_velocity.Y()    = imu_msg.angular_velocity().y();
+   imu_msg_.angular_velocity.Z()    = imu_msg.angular_velocity().z();
 
-   imu_msg_.linear_acceleration.x = imu_msg.linear_acceleration().x();
-   imu_msg_.linear_acceleration.y = imu_msg.linear_acceleration().y();
-   imu_msg_.linear_acceleration.z = imu_msg.linear_acceleration().z();
+   imu_msg_.linear_acceleration.X() = imu_msg.linear_acceleration().x();
+   imu_msg_.linear_acceleration.Y() = imu_msg.linear_acceleration().y();
+   imu_msg_.linear_acceleration.Z() = imu_msg.linear_acceleration().z();
 
    pub_.publish(imu_msg_);
 
@@ -60,12 +60,12 @@ void RosSonarPlugin::onUpdated(){
     //copy data into ros message
 
     sonar_msg_.header.frame_id = "drone_link";
-    sonar_msg_.header.stamp.sec = this->sonar_->GetLastUpdateTime().sec;
-    sonar_msg_.header.stamp.nsec = this->sonar_->GetLastUpdateTime().nsec;
+    sonar_msg_.header.stamp.sec = this->sonar_->LastUpdateTime().sec;
+    sonar_msg_.header.stamp.nsec = this->sonar_->LastUpdateTime().nsec;
 
-    sonar_msg_.range = this->sonar_->GetRange();
-    sonar_msg_.max_range = this->sonar_->GetRangeMax();
-    sonar_msg_.min_range = this->sonar_->GetRangeMin();
+    sonar_msg_.range = this->sonar_->Range();
+    sonar_msg_.max_range = this->sonar_->RangeMax();
+    sonar_msg_.min_range = this->sonar_->RangeMin();
 
     pub_.publish(sonar_msg_);
 }
