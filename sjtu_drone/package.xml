@@ -29,8 +29,9 @@
   <run_depend>image_transport</run_depend>
   <run_depend>sensor_msgs</run_depend>
   <run_depend>message_runtime</run_depend>
-  
+  <run_depend>gazebo_ros</run_depend>
+    
   <export>
-    <gazebo_ros gazebo_model_path="${prefix}/models"/>
+    <gazebo_ros gazebo_model_path="${prefix}/"/>
   </export>
 </package>

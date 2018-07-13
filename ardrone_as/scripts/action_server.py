@@ -15,7 +15,7 @@ class ArdroneAS(object):
     def __init__(self):
         
         # init the action server
-        self._as = actionlib.SimpleActionServer("~/ardrone_action_server", ArdroneAction, self.arCallback, False)
+        self._as = actionlib.SimpleActionServer("/ardrone_action_server", ArdroneAction, self.arCallback, False)
         self._as.start()
         
         # connect to the drone front camera
