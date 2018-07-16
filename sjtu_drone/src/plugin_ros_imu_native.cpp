@@ -30,7 +30,7 @@ void RosImuPlugin::Load(sensors::SensorPtr _sensor, sdf::ElementPtr /*_sdf*/){
 }
 
 void RosImuPlugin::onUpdated(){
-   msgs::IMU imu_msg =   this->imu_->GetImuMessage();
+   msgs::IMU imu_msg =   this->imu_->ImuMessage();
    
    //copy data into ros message
    imu_msg_.header.frame_id = "drone_link";

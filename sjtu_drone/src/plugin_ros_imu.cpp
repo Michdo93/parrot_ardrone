@@ -103,11 +103,11 @@ void GazeboRosIMU::Load(physics::ModelPtr _model, sdf::ElementPtr _sdf)
   if (!_sdf->HasElement("bodyName"))
   {
     link = _model->GetLink();
-    linkName = link->GetName();
+    linkName = link->Name();
   }
   else {
     linkName = _sdf->GetElement("bodyName")->Get<std::string>();
-    link = boost::dynamic_pointer_cast<physics::Link>(world->GetEntity(linkName));
+    link = boost::dynamic_pointer_cast<physics::Link>(world->EntityByName(linkName));
   }
 
   // assert that the body by linkName exists
@@ -211,7 +211,7 @@ void GazeboRosIMU::Load(physics::ModelPtr _model, sdf::ElementPtr _sdf)
 
 void GazeboRosIMU::Reset()
 {
-  last_time = world->GetSimTime();
+  last_time = world->SimTime();
   orientation = math::Quaternion();
   velocity = 0.0;
   accel = 0.0;
@@ -234,14 +234,14 @@ bool GazeboRosIMU::ServiceCalibrate(std_srvs::Empty::Request &req,
 bool GazeboRosIMU::SetAccelBiasCallback(sjtu_drone::SetBias::Request &req, sjtu_drone::SetBias::Response &res)
 {
   boost::mutex::scoped_lock scoped_lock(lock);
-  accelModel.reset(math::Vector3(req.bias.x, req.bias.y, req.bias.z));
+  accelModel.reset(ignition::math::Vector3d(req.bias.x, req.bias.y, req.bias.z));
   return true;
 }
 
 bool GazeboRosIMU::SetRateBiasCallback(sjtu_drone::SetBias::Request &req, sjtu_drone::SetBias::Response &res)
 {
   boost::mutex::scoped_lock scoped_lock(lock);
-  rateModel.reset(math::Vector3(req.bias.x, req.bias.y, req.bias.z));
+  rateModel.reset(ignition::math::Vector3d(req.bias.x, req.bias.y, req.bias.z));
   return true;
 }
 
@@ -250,34 +250,34 @@ bool GazeboRosIMU::SetRateBiasCallback(sjtu_drone::SetBias::Request &req, sjtu_d
 void GazeboRosIMU::Update()
 {
   // Get Time Difference dt
-  common::Time cur_time = world->GetSimTime();
+  common::Time cur_time = world->SimTime();
   double dt = (cur_time - last_time).Double();
   if (last_time + update_period > cur_time) return;
 
   boost::mutex::scoped_lock scoped_lock(lock);
 
   // Get Pose/Orientation
-  math::Pose pose = link->GetWorldPose();
+  ignition::math::Pose3d pose = link->WorldPose();
 
   // get Acceleration and Angular Rates
   // the result of GetRelativeLinearAccel() seems to be unreliable (sum of forces added during the current simulation step)?
   //accel = myBody->GetRelativeLinearAccel(); // get acceleration in body frame
-  math::Vector3 temp = link->GetWorldLinearVel(); // get velocity in world frame
-  accel = pose.rot.RotateVectorReverse((temp - velocity) / dt);
+  ignition::math::Vector3d temp = link->WorldLinearVel(); // get velocity in world frame
+  accel = pose.Rot().RotateVectorReverse((temp - velocity) / dt);
   velocity = temp;
 
   // GetRelativeAngularVel() sometimes return nan?
   rate  = link->GetRelativeAngularVel(); // get angular rate in body frame
-//  math::Quaternion delta = pose.rot - orientation;
-//  orientation = pose.rot;
+//  ignition::math::Quaterniond delta = pose.Rot() - orientation;
+//  orientation = pose.Rot();
 //  rate.x = 2.0 * (-orientation.x * delta.w + orientation.w * delta.x + orientation.z * delta.y - orientation.y * delta.z) / dt;
 //  rate.y = 2.0 * (-orientation.y * delta.w - orientation.z * delta.x + orientation.w * delta.y + orientation.x * delta.z) / dt;
 //  rate.z = 2.0 * (-orientation.z * delta.w + orientation.y * delta.x - orientation.x * delta.y + orientation.w * delta.z) / dt;
 
   // get Gravity
-  gravity       = world->GetPhysicsEngine()->GetGravity();
+  gravity       = world->Physics()->Gravity();
   gravity_body  = orientation.RotateVectorReverse(gravity);
-  double gravity_length = gravity.GetLength();
+  double gravity_length = gravity.Length();
   ROS_DEBUG_NAMED("hector_gazebo_ros_imu", "gravity_world = [%g %g %g]", gravity.x, gravity.y, gravity.z);
 
   // add gravity vector to body acceleration
@@ -294,13 +294,13 @@ void GazeboRosIMU::Update()
                  headingModel.getCurrentError());
 
   // apply offset error to orientation (pseudo AHRS) attitude and heading reference system
-  double normalization_constant = (gravity_body + accelModel.getCurrentError()).GetLength() * gravity_body.GetLength();
+  double normalization_constant = (gravity_body + accelModel.getCurrentError()).Length() * gravity_body.Length();
   double cos_alpha = (gravity_body + accelModel.getCurrentError()).Dot(gravity_body)/normalization_constant;
-  math::Vector3 normal_vector(gravity_body.Cross(accelModel.getCurrentError()));
+  ignition::math::Vector3d normal_vector(gravity_body.Cross(accelModel.getCurrentError()));
   normal_vector *= sqrt((1 - cos_alpha)/2)/normalization_constant;
-  math::Quaternion attitudeError(sqrt((1 + cos_alpha)/2), normal_vector.x, normal_vector.y, normal_vector.z);
-  math::Quaternion headingError(cos(headingModel.getCurrentError()/2),0,0,sin(headingModel.getCurrentError()/2));
-  pose.rot = attitudeError * pose.rot * headingError;
+  ignition::math::Quaterniond attitudeError(sqrt((1 + cos_alpha)/2), normal_vector.x, normal_vector.y, normal_vector.z);
+  ignition::math::Quaterniond headingError(cos(headingModel.getCurrentError()/2),0,0,sin(headingModel.getCurrentError()/2));
+  pose.Rot() = attitudeError * pose.Rot() * headingError;
 
   // copy data into pose message
   imuMsg.header.frame_id = frameId;
@@ -308,20 +308,20 @@ void GazeboRosIMU::Update()
   imuMsg.header.stamp.nsec = cur_time.nsec;
 
   // orientation quaternion
-  imuMsg.orientation.x = pose.rot.x;
-  imuMsg.orientation.y = pose.rot.y;
-  imuMsg.orientation.z = pose.rot.z;
-  imuMsg.orientation.w = pose.rot.w;
+  imuMsg.orientation.x = pose.Rot().x;
+  imuMsg.orientation.y = pose.Rot().y;
+  imuMsg.orientation.z = pose.Rot().z;
+  imuMsg.orientation.w = pose.Rot().w;
 
   // pass angular rates
-  imuMsg.angular_velocity.x    = rate.x;
-  imuMsg.angular_velocity.y    = rate.y;
-  imuMsg.angular_velocity.z    = rate.z;
+  imuMsg.angular_velocity.X()    = rate.x;
+  imuMsg.angular_velocity.Y()    = rate.y;
+  imuMsg.angular_velocity.Z()    = rate.z;
 
   // pass accelerations
-  imuMsg.linear_acceleration.x    = accel.x;
-  imuMsg.linear_acceleration.y    = accel.y;
-  imuMsg.linear_acceleration.z    = accel.z;
+  imuMsg.linear_acceleration.X()    = accel.x;
+  imuMsg.linear_acceleration.Y()    = accel.y;
+  imuMsg.linear_acceleration.Z()    = accel.z;
 
   // fill in covariance matrix
   imuMsg.orientation_covariance[8] = headingModel.gaussian_noise*headingModel.gaussian_noise;

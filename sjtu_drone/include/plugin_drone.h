@@ -83,8 +83,8 @@ private:
  
  
   ros::Time state_stamp;
-  math::Pose pose;
-  math::Vector3 euler, velocity, acceleration, angular_velocity, position;
+  ignition::math::Pose3d pose;
+  ignition::math::Vector3d euler, velocity, acceleration, angular_velocity, position;
 
   std::string link_name_;
   std::string cmd_normal_topic_;
@@ -113,7 +113,7 @@ private:
     PIDController pos_z;
   } controllers_;
 
-  math::Vector3 inertia;
+  ignition::math::Vector3d inertia;
   double mass;
 
   /// \brief save last_time

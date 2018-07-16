@@ -19,8 +19,9 @@ DroneSimpleController::DroneSimpleController()
 // Destructor
 DroneSimpleController::~DroneSimpleController()
 {
-  event::Events::DisconnectWorldUpdateBegin(updateConnection);
-
+  //event::Events::DisconnectWorldUpdateBegin(updateConnection);
+  //event::~Connection(updateConnection);
+  updateConnection->~Connection();
   node_handle_->shutdown();
   delete node_handle_;
 }
@@ -60,7 +61,7 @@ void DroneSimpleController::Load(physics::ModelPtr _model, sdf::ElementPtr _sdf)
   }
   else {
     link_name_ = _sdf->GetElement("bodyName")->Get<std::string>();
-    link = boost::dynamic_pointer_cast<physics::Link>(world->GetEntity(link_name_));
+    link = boost::dynamic_pointer_cast<physics::Link>(world->EntityByName(link_name_));
   }
 
   if (!link)
@@ -92,8 +93,8 @@ void DroneSimpleController::Load(physics::ModelPtr _model, sdf::ElementPtr _sdf)
 
 
   // get inertia and mass of quadrotor body
-  inertia = link->GetInertial()->GetPrincipalMoments();
-  mass = link->GetInertial()->GetMass();
+  inertia = link->GetInertial()->PrincipalMoments();
+  mass = link->GetInertial()->Mass();
 
   node_handle_ = new ros::NodeHandle;
   
@@ -226,11 +227,11 @@ void DroneSimpleController::CmdCallback(const geometry_msgs::TwistConstPtr& cmd)
   cmd_val = *cmd;
 
 
-  static common::Time last_sim_time = world->GetSimTime();
+  static common::Time last_sim_time = world->SimTime();
   static double time_counter_for_drift_noise = 0;
   static double drift_noise[4] = {0.0, 0.0, 0.0, 0.0};
   // Get simulator time
-  common::Time cur_sim_time = world->GetSimTime();
+  common::Time cur_sim_time = world->SimTime();
   double dt = (cur_sim_time - last_sim_time).Double();
   // save last time stamp
   last_sim_time = cur_sim_time;
@@ -260,9 +261,9 @@ void DroneSimpleController::PosCtrlCallback(const std_msgs::BoolConstPtr& cmd){
 void DroneSimpleController::ImuCallback(const sensor_msgs::ImuConstPtr& imu)
 {
   //directly read the quternion from the IMU data
-  pose.rot.Set(imu->orientation.w, imu->orientation.x, imu->orientation.y, imu->orientation.z);
-  euler = pose.rot.GetAsEuler();
-  angular_velocity = pose.rot.RotateVector(math::Vector3(imu->angular_velocity.x, imu->angular_velocity.y, imu->angular_velocity.z));
+  pose.Rot().Set(imu->orientation.w, imu->orientation.x, imu->orientation.y, imu->orientation.z);
+  euler = pose.Rot().Euler();
+  angular_velocity = pose.Rot().RotateVector(ignition::math::Vector3d(imu->angular_velocity.x, imu->angular_velocity.y, imu->angular_velocity.z));
 }
 
 void DroneSimpleController::TakeoffCallback(const std_msgs::EmptyConstPtr& msg)
@@ -304,7 +305,7 @@ void DroneSimpleController::Update()
     callback_queue_.callAvailable();
   
     // Get simulator time
-    common::Time sim_time = world->GetSimTime();
+    common::Time sim_time = world->SimTime();
     double dt = (sim_time - last_time).Double();
     if (dt == 0.0) return;
     
@@ -334,66 +335,66 @@ void DroneSimpleController::UpdateState(double dt){
 
 
 void DroneSimpleController::UpdateDynamics(double dt){
-    math::Vector3 force, torque;
+    ignition::math::Vector3d force, torque;
    
     // Get Pose/Orientation from Gazebo (if no state subscriber is active)
   //  if (imu_subscriber_.getTopic()=="")
     {
-      pose = link->GetWorldPose();
-      angular_velocity = link->GetWorldAngularVel();
-      euler = pose.rot.GetAsEuler();
+      pose = link->WorldPose();
+      angular_velocity = link->WorldAngularVel();
+      euler = pose.Rot().Euler();
     }
    // if (state_topic_.empty())
     {
-      acceleration = (link->GetWorldLinearVel() - velocity) / dt;
-      velocity = link->GetWorldLinearVel();
+      acceleration = (link->WorldLinearVel() - velocity) / dt;
+      velocity = link->WorldLinearVel();
     }
     
     
     //publish the ground truth pose of the drone to the ROS topic
     geometry_msgs::Pose gt_pose;
-    gt_pose.position.x = pose.pos.x;
-    gt_pose.position.y = pose.pos.y;
-    gt_pose.position.z = pose.pos.z;
+    gt_pose.position.x = pose.Pos().X();
+    gt_pose.position.y = pose.Pos().Y();
+    gt_pose.position.z = pose.Pos().Z();
     
-    gt_pose.orientation.w = pose.rot.w;
-    gt_pose.orientation.x = pose.rot.x;
-    gt_pose.orientation.y = pose.rot.y;
-    gt_pose.orientation.z = pose.rot.z;
+    gt_pose.orientation.w = pose.Rot().W();
+    gt_pose.orientation.x = pose.Rot().X();
+    gt_pose.orientation.y = pose.Rot().Y();
+    gt_pose.orientation.z = pose.Rot().Z();
     pub_gt_pose_.publish(gt_pose);
     
     //convert the acceleration and velocity into the body frame
-    math::Vector3 body_vel = pose.rot.RotateVector(velocity);
-    math::Vector3 body_acc = pose.rot.RotateVector(acceleration);
+    ignition::math::Vector3d body_vel = pose.Rot().RotateVector(velocity);
+    ignition::math::Vector3d body_acc = pose.Rot().RotateVector(acceleration);
     
     //publish the velocity
     geometry_msgs::Twist tw;
-    tw.linear.x = body_vel.x;
-    tw.linear.y = body_vel.y;
-    tw.linear.z = body_vel.z;
+    tw.linear.x = body_vel.X();
+    tw.linear.y = body_vel.Y();
+    tw.linear.z = body_vel.Z();
     pub_gt_vec_.publish(tw);
     
     //publish the acceleration
-    tw.linear.x = body_acc.x;
-    tw.linear.y = body_acc.y;
-    tw.linear.z = body_acc.z;
+    tw.linear.x = body_acc.X();
+    tw.linear.y = body_acc.Y();
+    tw.linear.z = body_acc.Z();
     pub_gt_acc_.publish(tw);
     
             
-    math::Vector3 poschange = pose.pos - position;
-    position = pose.pos;
+    ignition::math::Vector3d poschange = pose.Pos() - position;
+    position = pose.Pos();
     
   
     // Get gravity
-    math::Vector3 gravity_body = pose.rot.RotateVector(world->GetPhysicsEngine()->GetGravity());
-    double gravity = gravity_body.GetLength();
-    double load_factor = gravity * gravity / world->GetPhysicsEngine()->GetGravity().Dot(gravity_body);  // Get gravity
+    ignition::math::Vector3d gravity_body = pose.Rot().RotateVector(world->Gravity());
+    double gravity = gravity_body.Length();
+    double load_factor = gravity * gravity / world->Gravity().Dot(gravity_body);  // Get gravity
   
     // Rotate vectors to coordinate frames relevant for control
-    math::Quaternion heading_quaternion(cos(euler.z/2),0,0,sin(euler.z/2));
-    math::Vector3 velocity_xy = heading_quaternion.RotateVectorReverse(velocity);
-    math::Vector3 acceleration_xy = heading_quaternion.RotateVectorReverse(acceleration);
-    math::Vector3 angular_velocity_body = pose.rot.RotateVectorReverse(angular_velocity);
+    ignition::math::Quaterniond heading_quaternion(cos(euler.Z()/2),0,0,sin(euler.Z()/2));
+    ignition::math::Vector3d velocity_xy = heading_quaternion.RotateVectorReverse(velocity);
+    ignition::math::Vector3d acceleration_xy = heading_quaternion.RotateVectorReverse(acceleration);
+    ignition::math::Vector3d angular_velocity_body = pose.Rot().RotateVectorReverse(angular_velocity);
   
     // update controllers
     force.Set(0.0, 0.0, 0.0);
@@ -402,47 +403,47 @@ void DroneSimpleController::UpdateDynamics(double dt){
     if( m_posCtrl){
         //position control
         if(navi_state == FLYING_MODEL){
-            double vx = controllers_.pos_x.update(cmd_val.linear.x, position.x, poschange.x, dt);
-            double vy = controllers_.pos_y.update(cmd_val.linear.y, position.y, poschange.y, dt);
-            double vz = controllers_.pos_z.update(cmd_val.linear.z, position.z, poschange.z, dt);
+            double vx = controllers_.pos_x.update(cmd_val.linear.x, position.X(), poschange.X(), dt);
+            double vy = controllers_.pos_y.update(cmd_val.linear.y, position.Y(), poschange.Y(), dt);
+            double vz = controllers_.pos_z.update(cmd_val.linear.z, position.Z(), poschange.Z(), dt);
 
-            math::Vector3 vb = heading_quaternion.RotateVectorReverse(math::Vector3(vx,vy,vz));
+            ignition::math::Vector3d vb = heading_quaternion.RotateVectorReverse(ignition::math::Vector3d(vx,vy,vz));
             
-            double pitch_command =  controllers_.velocity_x.update(vb.x, velocity_xy.x, acceleration_xy.x, dt) / gravity;
-            double roll_command  = -controllers_.velocity_y.update(vb.y, velocity_xy.y, acceleration_xy.y, dt) / gravity;
-            torque.x = inertia.x *  controllers_.roll.update(roll_command, euler.x, angular_velocity_body.x, dt);
-            torque.y = inertia.y *  controllers_.pitch.update(pitch_command, euler.y, angular_velocity_body.y, dt);            
-            force.z  = mass      * (controllers_.velocity_z.update(vz,  velocity.z, acceleration.z, dt) + load_factor * gravity);
+            double pitch_command =  controllers_.velocity_x.update(vb.X(), velocity_xy.X(), acceleration_xy.X(), dt) / gravity;
+            double roll_command  = -controllers_.velocity_y.update(vb.Y(), velocity_xy.Y(), acceleration_xy.Y(), dt) / gravity;
+            torque.X() = inertia.X() *  controllers_.roll.update(roll_command, euler.X(), angular_velocity_body.X(), dt);
+            torque.Y() = inertia.Y() *  controllers_.pitch.update(pitch_command, euler.Y(), angular_velocity_body.Y(), dt);            
+            force.Z()  = mass      * (controllers_.velocity_z.update(vz,  velocity.Z(), acceleration.Z(), dt) + load_factor * gravity);
         }
     }else{
         //normal control
         if( navi_state == FLYING_MODEL )//&& cmd_val.linear.x >= 0 && cmd_val.linear.y >= 0)
         {
           //hovering
-          double pitch_command =  controllers_.velocity_x.update(cmd_val.linear.x, velocity_xy.x, acceleration_xy.x, dt) / gravity;
-          double roll_command  = -controllers_.velocity_y.update(cmd_val.linear.y, velocity_xy.y, acceleration_xy.y, dt) / gravity;
-          torque.x = inertia.x *  controllers_.roll.update(roll_command, euler.x, angular_velocity_body.x, dt);
-          torque.y = inertia.y *  controllers_.pitch.update(pitch_command, euler.y, angular_velocity_body.y, dt);
+          double pitch_command =  controllers_.velocity_x.update(cmd_val.linear.x, velocity_xy.X(), acceleration_xy.X(), dt) / gravity;
+          double roll_command  = -controllers_.velocity_y.update(cmd_val.linear.y, velocity_xy.Y(), acceleration_xy.Y(), dt) / gravity;
+          torque.X() = inertia.X() *  controllers_.roll.update(roll_command, euler.X(), angular_velocity_body.X(), dt);
+          torque.Y() = inertia.Y() *  controllers_.pitch.update(pitch_command, euler.Y(), angular_velocity_body.Y(), dt);
         }else{
           //control by velocity
           if( m_velMode){
-              double pitch_command =  controllers_.velocity_x.update(cmd_val.angular.x, velocity_xy.x, acceleration_xy.x, dt) / gravity;
-              double roll_command  = -controllers_.velocity_y.update(cmd_val.angular.y, velocity_xy.y, acceleration_xy.y, dt) / gravity;
-              torque.x = inertia.x *  controllers_.roll.update(roll_command, euler.x, angular_velocity_body.x, dt);
-              torque.y = inertia.y *  controllers_.pitch.update(pitch_command, euler.y, angular_velocity_body.y, dt);              
+              double pitch_command =  controllers_.velocity_x.update(cmd_val.angular.x, velocity_xy.X(), acceleration_xy.X(), dt) / gravity;
+              double roll_command  = -controllers_.velocity_y.update(cmd_val.angular.y, velocity_xy.Y(), acceleration_xy.Y(), dt) / gravity;
+              torque.X() = inertia.X() *  controllers_.roll.update(roll_command, euler.X(), angular_velocity_body.X(), dt);
+              torque.Y() = inertia.Y() *  controllers_.pitch.update(pitch_command, euler.Y(), angular_velocity_body.Y(), dt);              
           }else{
             //control by tilting
-            torque.x = inertia.x *  controllers_.roll.update(cmd_val.angular.x, euler.x, angular_velocity_body.x, dt);
-            torque.y = inertia.y *  controllers_.pitch.update(cmd_val.angular.y, euler.y, angular_velocity_body.y, dt);
+            torque.X() = inertia.X() *  controllers_.roll.update(cmd_val.angular.x, euler.X(), angular_velocity_body.X(), dt);
+            torque.Y() = inertia.Y() *  controllers_.pitch.update(cmd_val.angular.y, euler.Y(), angular_velocity_body.Y(), dt);
           }
         }
-        torque.z = inertia.z *  controllers_.yaw.update(cmd_val.angular.z, angular_velocity.z, 0, dt);
-        force.z  = mass      * (controllers_.velocity_z.update(cmd_val.linear.z,  velocity.z, acceleration.z, dt) + load_factor * gravity);
+        torque.Z() = inertia.Z() *  controllers_.yaw.update(cmd_val.angular.z, angular_velocity.Z(), 0, dt);
+        force.Z()  = mass      * (controllers_.velocity_z.update(cmd_val.linear.z,  velocity.Z(), acceleration.Z(), dt) + load_factor * gravity);
     }
 
     
-    if (max_force_ > 0.0 && force.z > max_force_) force.z = max_force_;
-    if (force.z < 0.0) force.z = 0.0;
+    if (max_force_ > 0.0 && force.Z() > max_force_) force.Z() = max_force_;
+    if (force.Z() < 0.0) force.Z() = 0.0;
     
     
   
@@ -479,8 +480,8 @@ void DroneSimpleController::Reset()
   controllers_.velocity_y.reset();
   controllers_.velocity_z.reset();
 
-  link->SetForce(math::Vector3(0,0,0));
-  link->SetTorque(math::Vector3(0,0,0));
+  link->SetForce(ignition::math::Vector3d(0,0,0));
+  link->SetTorque(ignition::math::Vector3d(0,0,0));
 
   // reset state
   pose.Reset();
