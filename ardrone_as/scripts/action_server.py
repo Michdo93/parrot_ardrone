@@ -12,6 +12,7 @@ class ArdroneAS(object):
     _feedback = ArdroneFeedback()
     _result = ArdroneResult()
     _lastImage = CompressedImage()
+    
     def __init__(self):
         
         # init the action server
