@@ -125,8 +125,8 @@
         <always_on>1</always_on>
         <update_rate>60</update_rate>
         <visualize>true</visualize>
-	<!--plugin name='front_camera' filename='libplugin_ros_cam.so'-->
-	<plugin name='front_camera' filename='libGazeboCameraPlugin.so'>
+	<plugin name='front_camera' filename='libplugin_ros_cam.so' >
+	<!-- <plugin name='front_camera' filename='libGazeboCameraPlugin.so'> -->
 	<imageTopicName>/drone/front_camera/image_raw</imageTopicName>
 	</plugin> 
       </sensor>
