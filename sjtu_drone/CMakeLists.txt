@@ -4,13 +4,15 @@ project(sjtu_drone)
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-find_package(catkin REQUIRED COMPONENTS 
+find_package(catkin REQUIRED COMPONENTS
     roscpp
     rospy
     std_msgs
     sensor_msgs
     image_transport
-    message_generation)
+    message_generation
+    gazebo_ros
+    )
 
 find_package(gazebo REQUIRED)
 ## System dependencies are found with CMake's conventions
@@ -25,7 +27,7 @@ endif()
 
 
 link_directories(${GAZEBO_LIBRARY_DIRS} ${Boost_LIBRARIES} ${PROTOBUF_LIBRARIES} ${OGRE_LIBRARY_DIRS})
-include_directories(${OpenCV_INCLUDE_DIR} 
+include_directories(${OpenCV_INCLUDE_DIR}
                     ${Boost_INCLUDE_DIR}
                     ${catkin_INCLUDE_DIRS}
                     ${GAZEBO_INCLUDE_DIRS}
@@ -46,14 +48,14 @@ catkin_package(
 add_library( plugin_ros_init SHARED
     src/plugin_ros_init.cpp
 )
-target_link_libraries( plugin_ros_init 
+target_link_libraries( plugin_ros_init
    ${catkin_LIBRARIES}
    ${GAZEBO_LIBRARIES}
    ${OGRE_LIBRARY_DIRS}
 )
 
 set_target_properties( plugin_ros_init
-    PROPERTIES 
+    PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY
     ${PROJECT_SOURCE_DIR}/plugins
 )
@@ -72,7 +74,7 @@ target_link_libraries( plugin_drone
 )
 
 set_target_properties( plugin_drone
-    PROPERTIES 
+    PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY
     ${PROJECT_SOURCE_DIR}/plugins
 )
@@ -111,7 +113,7 @@ target_link_libraries( plugin_ros_cam
 )
 
 set_target_properties( plugin_ros_cam
-    PROPERTIES 
+    PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY
     ${PROJECT_SOURCE_DIR}/plugins
 )
@@ -211,7 +213,7 @@ install(DIRECTORY include
 
 install(DIRECTORY launch
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
-  
+
 install(DIRECTORY meshes
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
 
@@ -220,7 +222,7 @@ install(DIRECTORY models
 
 install(DIRECTORY plugins
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
-  
+
 install(DIRECTORY scripts
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
 
