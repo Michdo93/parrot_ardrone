@@ -13,5 +13,12 @@
       <name>sjtu_drone1</name>
       <pose>0 0 1 0 0 0</pose>
     </include>
+
+
+    <include>
+      <uri>model://butter</uri>
+      <name>butter1</name>
+      <pose>2 0 1 0 0 0</pose>
+    </include>
   </world>
 </sdf>
