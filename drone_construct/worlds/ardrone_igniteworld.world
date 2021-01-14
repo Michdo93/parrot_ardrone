@@ -556,6 +556,7 @@
     <pose frame="">9.02578 4.02961 1.2 0 -0 0</pose>
   </model><model name="jersey_barrier_0">
     <static>1</static>
+
     <link name="link">
       <visual name="visual">
         <geometry>
@@ -682,4 +683,24 @@
     </link>
     <pose frame="">6 -1 0 0 -0 1.6</pose>
   </model></world>
+  <model name="my1stmodel3">
+    <static>1</static>
+    <link name="link33">
+      <visual name="visual33">
+        <geometry>
+            <cylinder>
+              <radius>.5</radius>
+              <length>3</length>
+            </cylinder>
+        </geometry>
+        <!--material>
+          <script>
+            <uri>file://media/materials/scripts/gazebo.material</uri>
+            <name>Gazebo/Blue</name>
+          </script>
+        </material-->
+      </visual>
+    </link>
+    <pose frame="">0 0 0 0 0 0</pose>
+  </model>
 </sdf>
