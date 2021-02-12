@@ -7,6 +7,6 @@
 
   <include file="$(find drone_construct)/launch/put_robot_in_world.launch">
             
-    </include>
+  </include>
 
 </launch>

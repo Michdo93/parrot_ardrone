@@ -1,6 +1,6 @@
 <launch>
     <arg name="world_name" default="$(find drone_construct)/worlds/ardrone_igniteworld.world"/>
-    <arg name="put_robot_in_world" default="false" />
+    <arg name="put_robot_in_world" default="true" />
     <arg name="put_robot_in_world_package" default="" />
     <arg name="put_robot_in_world_launch" default="" />
 
@@ -15,13 +15,8 @@
     <node name="gazebo" pkg="sjtu_drone" type="start_gzserver" args="$(arg world_name)" respawn="false"/>
 
     <group if="$(arg put_robot_in_world)">
-        <include file="$(eval find(put_robot_in_world_package) + '/launch/' + put_robot_in_world_launch)">
-            <arg name="x" value="$(arg x)" />
-            <arg name="y" value="$(arg y)" />
-            <arg name="z" value="$(arg z)" />
-            <arg name="roll" value="$(arg roll)"/>
-            <arg name="pitch" value="$(arg pitch)"/>
-            <arg name="yaw" value="$(arg yaw)" />
+        <include file="$(find drone_construct)/launch/put_robot_in_world.launch">
+            
         </include>
     </group>
 
