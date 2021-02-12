@@ -5,4 +5,8 @@
   <!-- start gzserver and load the map -->
   <node name="gazebo" pkg="sjtu_drone" type="start_gzserver" args="$(arg world_name)" respawn="false"/>
 
+  <include file="$(find drone_construct)/launch/put_robot_in_world.launch">
+            
+    </include>
+
 </launch>
