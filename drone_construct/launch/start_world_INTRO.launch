@@ -1,0 +1,8 @@
+<launch>
+  <!--arg name="world_name" default="$(find drone_construct)/worlds/ardrone_igniteworld.world"/-->
+  <arg name="world_name" default="$(find intro_world)/world/empty_world.world"/>
+
+  <!-- start gzserver and load the map -->
+  <node name="gazebo" pkg="sjtu_drone" type="start_gzserver" args="$(arg world_name)" respawn="false"/>
+
+</launch>

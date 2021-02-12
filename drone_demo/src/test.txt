@@ -1,0 +1,14 @@
+export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:/home/user/simulation_ws/src/sarsa_world/models
+
+roslaunch drone_construct start_world_SARSA.launch
+roslaunch drone_construct put_robot_in_world.launch
+rosrun drone_demo drone_fly_sarsa.py
+
+python drone_fly_sarsa.py
+
+
+export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:/home/user/simulation_ws/src/qlearn_world/models
+roslaunch drone_construct start_world_QLEARN.launch
+
+roslaunch drone_construct put_robot_in_world.launch
+rosrun drone_demo drone_fly_qlearn.py
